@@ -1,12 +1,46 @@
-import { Component, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component, OnInit, signal } from '@angular/core';
+import { NgFor, NgIf } from '@angular/common';
+import { ApiService } from './services/api';
+import { User } from './models/user.interface';
+import { Post } from './models/post.interface';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
+  standalone: true,
+  imports: [NgFor, NgIf],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
-export class App {
-  protected readonly title = signal('mi-primera-app');
+export class App implements OnInit {
+  usuarios = signal<User[]>([]);
+  posts = signal<Post[]>([]);
+  cargando = signal(true);
+  error = signal('');
+
+  constructor(private apiService: ApiService) {}
+
+  ngOnInit(): void {
+    this.apiService.obtenerUsuarios().subscribe({
+      next: (data: User[]) => {
+        this.usuarios.set(data);
+        this.cargando.set(false);
+      },
+      error: (err: Error) => {
+        this.error.set('Error al cargar usuarios: ' + err.message);
+        this.cargando.set(false);
+        console.error('Error:', err);
+      }
+    });
+    this.apiService.obtenerPosts().subscribe({
+      next: (data: Post[]) => {
+        this.posts.set(data);
+        this.cargando.set(false);
+      },
+      error: (err: Error) => {
+        this.error.set('Error al cargar posts: ' + err.message);
+        this.cargando.set(false);
+        console.error('Error:', err);
+      }
+    });
+  }
 }
